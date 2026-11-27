@@ -31,6 +31,7 @@ export function readLocalProgress(): LocalProgress {
 export function writeLocalProgress(progress: LocalProgress) {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  document.dispatchEvent(new Event("sn-pilot:progress"));
 }
 
 export function setLessonCompletion(lessonId: string, completed: boolean) {
@@ -57,4 +58,5 @@ export function saveQuizScore(quizId: string, score: number) {
 export function clearLocalProgress() {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(STORAGE_KEY);
+  document.dispatchEvent(new Event("sn-pilot:progress"));
 }

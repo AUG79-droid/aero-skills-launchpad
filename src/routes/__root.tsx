@@ -7,6 +7,8 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { listModulesWithLessonCount } from "@/lib/modules";
+import { readLocalProgress } from "@/lib/local-progress";
 
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -144,6 +146,20 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const language = useHubLanguage();
+  useEffect(() => {
+    let disposed = false;
+    const check = async () => {
+      const modules = await listModulesWithLessonCount();
+      if (disposed) return;
+      const ids = modules.flatMap(m => m.lessonIds);
+      const done = new Set(readLocalProgress().completedLessons);
+      document.body.dataset.snPilotComplete = String(ids.length > 0 && ids.every(id => done.has(id)));
+    };
+    const refresh = () => { void check().catch(() => { if (!disposed) document.body.dataset.snPilotComplete = "false"; }); };
+    refresh(); document.addEventListener("sn-pilot:progress", refresh);
+    if (!document.getElementById("sn-native-script")) { const script = document.createElement("script"); script.id = "sn-native-script"; script.src = `${import.meta.env.BASE_URL}learning-evidence.js`; document.body.append(script); }
+    return () => { disposed = true; document.removeEventListener("sn-pilot:progress", refresh); };
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
